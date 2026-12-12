@@ -1,0 +1,20 @@
+.env
+*.pyc
+__pycache__/
+.venv/
+venv/
+node_modules/
+dist/
+.pytest_cache/
+.mypy_cache/
+.idea/
+.vscode/
+*.sqlite3
+.tmp/
+
+# ML-пайплайн (news_pipeline / ml_service)
+models/
+*.tar
+output/
+pip-*/
+torchinductor_*/

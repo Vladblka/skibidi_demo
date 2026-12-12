@@ -1,0 +1,33 @@
+@startuml
+actor "ЛПР" as U
+participant "Angular" as FE
+participant "Django\nInsights API" as API
+participant "ml_gateway" as GW
+participant "ML\nFastAPI" as ML
+database "PostgreSQL" as DB
+
+== Открытие инсайта (ML не участвует) ==
+U -> FE : Клик по карточке
+FE -> API : GET /api/insights/42\nBearer <token>
+API -> DB : SELECT insight + sources\n+ tool_calls + llm_usage\nWHERE id=42 AND user_id=?
+DB --> API : данные
+API --> FE : {event, bank_view, ai_interpretation,\nrelevance, sources[], trace[], llm_usage[]}
+FE --> U : 6 блоков +\n«Позиция банка» | «AI» | «Источники» | «Как получен вывод»
+
+== ASK (ML участвует) ==
+U -> FE : «А если ставка останется 14% до конца года?»
+FE -> API : POST /api/insights/42/ask\n{question}
+API -> DB : SELECT insight, company
+API -> API : build_client_context(company, role)
+API -> API : get_budget_snapshot()
+API -> GW : ask(insight_id, ctx, event, history, budget)
+GW -> ML : POST /ask\nX-Service-Token\n{request_id, context, event, history, budget}
+activate ML
+ML -> ML : retrieval по RAG аналитики\nLLM generate\nself-check
+ML --> GW : {answer, sources[], trace[], llm_usage[]}
+deactivate ML
+GW --> API : AskResponse (Pydantic validated)
+API -> DB : INSERT ToolCallLog[]\nINSERT LLMUsageLog[]
+API --> FE : {answer, sources}
+FE --> U : Ответ + цитаты
+@enduml

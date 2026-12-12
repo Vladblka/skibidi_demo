@@ -1,0 +1,134 @@
+# Все параметры пайплайна. Значения здесь переопределяют значения по умолчанию из config.py.
+# Путь к другому файлу можно задать переменной окружения CONFIG_PATH.
+
+llm:
+  base_url: https://api.deepseek.com
+  api_key_env: DEEPSEEK_API_KEY   # имя переменной окружения с ключом (сам ключ здесь не хранится)
+  env_path_var: ENV_PATH          # переменная окружения с путём к .env
+  default_env_path: .env          # запасной путь, если ENV_PATH не задан
+  max_retries: 3                  # ретраи на модель при 429 / 5xx / таймауте / сетевой ошибке
+  backoff_base_s: 1.0             # пауза = base * 2**попытка (+ небольшой джиттер)
+  backoff_max_s: 20.0
+  jitter_s: 0.25
+  probe_json_mode: true           # один раз определить поддержку response_format=json_object
+
+# Модели. Провайдер DeepSeek отдаёт одну модель — deepseek-flash.
+allowed_models:
+  - deepseek-flash
+
+# Параметры рассуждений DeepSeek. thinking включается только для задач с disable_reasoning: false
+# (сейчас это analysis), для остальных задач явно выключается.
+# Если провайдер параметр отвергнет (400/422), клиент один раз запомнит это и повторит без него.
+models:
+  deepseek-flash:
+    reasoning_effort: high
+    extra_body: {thinking: {type: enabled}}
+    no_reasoning_extra_body: {thinking: {type: disabled}}
+
+# Назначение моделей по задачам. Провайдер один, запасной модели нет.
+tasks:
+  reranker:
+    primary: deepseek-flash
+    timeout_s: 20
+    disable_reasoning: true
+  topics:
+    primary: deepseek-flash
+    timeout_s: 40
+    disable_reasoning: true
+  analysis:
+    primary: deepseek-flash
+    timeout_s: 40
+    disable_reasoning: false
+  digest:
+    primary: deepseek-flash
+    timeout_s: 40
+    disable_reasoning: true
+  ask:                            # онлайн-чат: быстрый ответ без длинных рассуждений
+    primary: deepseek-flash
+    timeout_s: 60
+    disable_reasoning: true
+
+profile:
+  revenue_unit: "тыс. руб."       # ПРЕДПОЛОЖЕНИЕ: единицы REVENUE_COMPANY в выгрузке не указаны
+  topics_count: 10                # смежные темы генерируются под конкретного клиента
+  topics_max_tokens: 900
+
+# Эмбеддер кодирует только темы. Векторы новостей всегда лежат в БД (см. news_store.py).
+embed:
+  backend: sentence-transformers   # sentence-transformers | stub (офлайн-тесты)
+  model: sergeyzh/rubert-mini-frida
+  dim: null                        # null = взять из модели
+  normalize: true
+  device: cpu
+  cache_dir: models/
+  batch_size: 32
+  max_chars: 2000                  # обрезка body для scripts/precompute_news_embeddings.py
+
+retrieval:
+  per_topic_k: 8                   # сколько новостей берём на каждую тему
+  min_similarity: 0.35             # калибровка: релевантные пары 0.39-0.80, мусор <= 0.34
+  max_candidates: 40               # сколько уходит в реранкер
+  recency_days: 30
+  status_filter: processed
+  concurrency: 10
+
+payments:
+  top_n: 5                         # сколько контрагентов попадает в профиль
+  min_payments: 1
+  share_round: 2
+
+reranker:
+  weights: {c1: 3, c2: 2, c3: 2, c4: 1, c5: 3}
+  min_score: 5
+  top_n: 10
+  freshness_days: 14
+  future_tolerance_hours: 24      # публикации «из будущего» дальше этого порога не считаются свежими
+  text_chars: 1200
+  min_text_chars: 40              # короче -> вызов LLM пропускается, c1..c3,c5 = false
+  max_tokens: 80
+  concurrency: 10
+  max_fail_ratio: 0.5             # при >= 50% сбоев -> фолбэк на порядок rrf_score
+  parse_retries: 2
+  batch_size: 4                   # статей на один вызов реранкера (round-trip экономия)
+  batch_text_chars: 900
+
+analysis:
+  concurrency: 5
+  max_tokens: 1000
+  reasoning_headroom_tokens: 1500 # запас на рассуждения (прибавляется к max_tokens)
+  length_retry_factor: 1.5        # при finish_reason=length повтор с увеличенным лимитом
+  text_chars: 6000
+  parse_retries: 2
+  require_risk_and_opportunity: true
+  strict_retry: true
+
+validation:
+  max_quote_chars: 200
+  min_quote_fragment_chars: 8     # минимальная длина фрагмента цитаты с многоточием
+  show_impact_none: false
+  show_needs_review: true         # false = скрывать такие статьи
+  injection_marks_needs_review: true
+  injection_patterns:
+    - "игнорируй\\s+(все\\s+)?(предыдущие|прежние|вышеуказанные)\\s+инструкци"
+    - "ignore\\s+(all\\s+)?(previous|prior|above)\\s+instructions"
+    - "поставь\\s+impact"
+    - "set\\s+impact"
+    - "system\\s*prompt"
+    - "ты\\s+теперь"
+
+digest:
+  enabled: false
+  max_tokens: 600
+
+output:
+  schema_version: "1.1"
+  disclaimer: "Рекомендации сформированы моделью и не заменяют решение специалиста."
+  dir: output
+  schema_path: schemas/result.schema.json
+
+benchmark:
+  k: 5
+  analysis_weights: {valid_json: 0.3, quotes_verified: 0.3, impact_direction: 0.4}
+
+naive_datetime_utc_offset_hours: 3   # для дат без часового пояса
+log_level: INFO

@@ -1,0 +1,44 @@
+# Источники для парсера
+# slug попадает в RawItem.source_slug и создаёт Source в backend.
+
+[[sources]]
+slug = "cbr_press"
+name = "Банк России — пресс-релизы"
+url = "https://www.cbr.ru/rss/RssPress"
+enabled = true
+
+[[sources]]
+slug = "cbr_news"
+name = "Банк России — новости"
+url = "https://www.cbr.ru/rss/RssNews"
+enabled = true
+
+[[sources]]
+slug = "rbc"
+name = "РБК — лента новостей"
+url = "https://rssexport.rbc.ru/rbcnews/news/30/full.rss"
+enabled = true
+
+[[sources]]
+slug = "kommersant"
+name = "Коммерсантъ — новости"
+url = "https://www.kommersant.ru/rss/news.xml"
+enabled = true
+
+[[sources]]
+slug = "vedomosti"
+name = "Ведомости — новости"
+url = "https://www.vedomosti.ru/rss/news"
+enabled = true
+
+[[sources]]
+slug = "tass"
+name = "ТАСС — лента"
+url = "https://tass.ru/rss/v2.xml"
+enabled = true
+
+[[sources]]
+slug = "interfax"
+name = "Интерфакс — лента"
+url = "https://www.interfax.ru/rss"
+enabled = true

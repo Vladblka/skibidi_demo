@@ -1,0 +1,230 @@
+<div class="page">
+  <header class="nav">
+    <a class="brand" routerLink="/" aria-label="Бизнес-инсайты — на главную">
+      <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></span>
+      <span class="brand__text">
+        <strong>Бизнес-инсайты</strong>
+        <small>бизнес-аналитика</small>
+      </span>
+    </a>
+
+    <nav class="nav__links" aria-label="Разделы страницы">
+      <a href="#product">Что внутри</a>
+      <a href="#how">Как это работает</a>
+      <a href="#sources">Источники</a>
+    </nav>
+
+    <div class="nav__actions">
+      <span class="nav__note">Демо-стенд</span>
+      <a class="btn btn--primary" routerLink="/auth">Войти</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span> Персональная лента · Бизнес-аналитика</p>
+        <h1>Инсайты, которые касаются <em>именно вашего</em> бизнеса.</h1>
+        <p class="hero__lead">
+          Собираем внешние новости, отбираем значимые для вашей компании события и объясняем,
+          какие риски и возможности они создают — с опорой на проверенную аналитику.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary btn--lg" routerLink="/auth">
+            Открыть демо-ленту
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h13M13 6l6 6-6 6" />
+            </svg>
+          </a>
+          <a class="btn btn--ghost btn--lg" href="#how">Как это работает</a>
+        </div>
+        <p class="hero__meta">Регистрация за минуту · профиль компании из формы</p>
+      </div>
+
+      <div class="hero__preview">
+        <div class="preview">
+          <div class="preview__top">
+            <span class="tag tag--accent">Ключевая ставка</span>
+            <span class="preview__score">Релевантность 92%</span>
+          </div>
+          <h2 class="preview__title">
+            ЦБ сохранил ключевую ставку: что это значит для кредитного портфеля компании
+          </h2>
+          <p class="preview__source">Ведомости · сегодня, 10:40</p>
+          <p class="preview__text">
+            Совет директоров ЦБ сохранил ставку на уровне 14% годовых. Для компании с кредитами
+            по плавающей ставке период быстрого удешевления финансирования приостановлен.
+          </p>
+          <div class="preview__cols">
+            <div class="preview__col preview__col--risk">
+              <span>Риск</span>
+              <p>Процентные платежи останутся выше плана на 15–20 млн ₽ в год</p>
+            </div>
+            <div class="preview__col preview__col--opp">
+              <span>Возможность</span>
+              <p>Зафиксировать ставку по новым кредитам до следующего заседания</p>
+            </div>
+          </div>
+        </div>
+        <p class="hero__caption">Пример карточки инсайта</p>
+      </div>
+    </section>
+
+    <section class="strip" aria-label="Коротко о продукте">
+      <div class="strip__item">
+        <strong>Все новости</strong>
+        <span>внешние источники и аналитика рынка</span>
+      </div>
+      <div class="strip__item">
+        <strong>Одна лента</strong>
+        <span>под компанию, отрасль и роль</span>
+      </div>
+      <div class="strip__item">
+        <strong>5 блоков</strong>
+        <span>факты, риски, возможности, действия</span>
+      </div>
+      <div class="strip__item">
+        <strong>Проверяемо</strong>
+        <span>каждый вывод со ссылкой на источник</span>
+      </div>
+    </section>
+
+    <section class="section" id="product">
+      <div class="section__head">
+        <p class="eyebrow">Что внутри</p>
+        <h2>Не дайджест новостей, а разбор для вашей компании</h2>
+        <p class="section__lead">
+          Одна и та же новость по-разному влияет на разные компании. Мы учитываем отрасль,
+          регион, продукты, контрагентов и роль читателя.
+        </p>
+      </div>
+
+      <div class="features">
+        <article class="feature">
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </svg>
+          </span>
+          <h3>Персональный отбор</h3>
+          <p>В ленту попадают только события, которые затрагивают ваши затраты, выручку или риски.</p>
+        </article>
+
+        <article class="feature">
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 4 6v6c0 4.4 3.4 7.6 8 9 4.6-1.4 8-4.6 8-9V6l-8-3Z" />
+              <path d="M9 12.5 11 14.5 15.5 9.5" />
+            </svg>
+          </span>
+          <h3>Риски и возможности</h3>
+          <p>Не пересказ, а интерпретация: что событие меняет для компании и насколько это срочно.</p>
+        </article>
+
+        <article class="feature">
+          <span class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z" />
+              <path d="M8 12h.01M12 12h.01M16 12h.01" />
+            </svg>
+          </span>
+          <h3>Чат по инсайту</h3>
+          <p>Можно уточнить детали и получить ответ только по контексту новости и проверенной аналитики.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section section--muted" id="how">
+      <div class="section__head">
+        <p class="eyebrow">Как это работает</p>
+        <h2>Три шага от новости до решения</h2>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num">01</span>
+          <h3>Собираем</h3>
+          <p>Парсер читает внешние новостные источники и приводит события к единому виду.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">02</span>
+          <h3>Отбираем</h3>
+          <p>Модель сопоставляет событие с профилем компании, отраслью, регионом и ролью сотрудника.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">03</span>
+          <h3>Объясняем</h3>
+          <p>Формируем карточку с последствиями и действиями, подкрепляя выводы проверенной аналитикой.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="sources">
+        <div class="sources__copy">
+          <p class="eyebrow">Источники и проверяемость</p>
+          <h2>Каждый вывод можно проверить</h2>
+          <p class="section__lead">
+            Карточка отделяет факт из новости от интерпретации ИИ. Ссылки на первоисточник и
+            цитаты из аналитики — прямо в интерфейсе.
+          </p>
+          <ul class="checks">
+            <li>Ссылка на первоисточник новости</li>
+            <li>Цитаты и номера страниц из PDF аналитики</li>
+            <li>Пометка «сгенерировано ИИ» и уверенность модели</li>
+            <li>Ответ в чате честно говорит, если данных не хватает</li>
+          </ul>
+        </div>
+
+        <div class="source-card">
+          <div class="source-row">
+            <span class="source-row__num">01</span>
+            <div>
+              <strong>Новость</strong>
+              <p>Заголовок, дата и ссылка на публикацию в первоисточнике.</p>
+            </div>
+          </div>
+          <div class="source-row">
+            <span class="source-row__num">02</span>
+            <div>
+              <strong>Отраслевая аналитика</strong>
+              <p>Фрагменты исследований и цитаты из аналитических документов.</p>
+            </div>
+          </div>
+          <div class="source-row">
+            <span class="source-row__num">03</span>
+            <div>
+              <strong>Вывод ИИ</strong>
+              <p>Риски, возможности и действия с явной пометкой генерации.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div>
+        <p class="eyebrow eyebrow--light">Демо</p>
+        <h2>Посмотрите, как выглядит ваша лента</h2>
+        <p>Создайте аккаунт, заполните профиль компании и роль — и увидите персональную подборку инсайтов.</p>
+      </div>
+      <a class="btn btn--light btn--lg" routerLink="/auth" [queryParams]="{ mode: 'register' }">
+        Создать аккаунт
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13M13 6l6 6-6 6" />
+        </svg>
+      </a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand brand--footer" routerLink="/" aria-label="Бизнес-инсайты — на главную">
+      <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></span>
+      <span class="brand__text"><strong>Бизнес-инсайты</strong></span>
+    </a>
+    <p>Демонстрационный проект. Профиль компании заполняется при регистрации; рекомендации не являются инвестиционной рекомендацией.</p>
+    <span class="footer__year">© 2026 Бизнес-инсайты</span>
+  </footer>
+</div>

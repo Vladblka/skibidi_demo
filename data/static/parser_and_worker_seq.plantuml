@@ -1,0 +1,51 @@
+@startuml Seq_Parser_Worker_ML
+participant "Parser" as P
+participant "Django\nInternal API" as INT
+participant "Worker\nprocess_raw_items" as W
+participant "ml_gateway" as GW
+participant "ML\nFastAPI" as ML
+database "PostgreSQL" as DB
+
+== Парсер приносит новости (каждые 15 мин) ==
+P -> P : fetch RSS/API
+P -> INT : POST /api/internal/raw-items\nX-Service-Token\n[{source_slug, title, body, url, ...}]
+INT -> DB : INSERT RawItem[]\nstatus='new', dedup by content_hash
+INT --> P : {accepted, skipped, errors[]}
+
+== Воркер (каждые 30 сек) ==
+loop цикл
+  W -> DB : SELECT RawItem WHERE status='new'\nFOR UPDATE SKIP LOCKED LIMIT 20
+  DB --> W : [raw_items]
+  loop по каждому raw
+    W -> DB : UPDATE status='processing'
+    W -> GW : classify(raw)
+    GW -> ML : POST /classify
+    activate ML
+    ML -> ML : LLM classify
+    ML --> GW : {topics[], industries[], regions[],\nevent_type, importance, summary, trace[], llm_usage[]}
+    deactivate ML
+    GW --> W : ClassifyResponse
+    W -> DB : INSERT Event\nUPDATE RawItem status='processed'
+
+    loop по каждому DemoUser затронутой компании
+      W -> W : build_client_context(company, role)
+      W -> W : get_budget_snapshot()
+      W -> GW : analyze(ctx, event, budget)
+      GW -> ML : POST /analyze
+      activate ML
+      ML -> ML : retrieval RAG аналитики\nLLM интерпретация\nself-check
+      ML --> GW : {bank_view, ai_interpretation,\nrelevance, sources[], trace[], llm_usage[]}
+      deactivate ML
+      GW --> W : AnalyzeResponse
+      W -> DB : BEGIN\n  INSERT Insight\n  INSERT ToolCallLog[]\n  INSERT LLMUsageLog[]\n  INSERT InsightSource[]\nCOMMIT
+    end
+  end
+end
+
+note right of W
+  Атомарность: save_insight в одной транзакции
+  Идемпотентность: update_or_create по (user, event)
+  При ошибке ML — RawItem остаётся 'new' (retry)
+  или 'rejected' (если ML ответил невалидно)
+end note
+@enduml

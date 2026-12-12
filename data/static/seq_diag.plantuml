@@ -1,0 +1,38 @@
+@startuml Seq_Login_Feed
+actor "ЛПР" as U
+participant "Angular" as FE
+participant "Django\nAuth API" as AUTH
+participant "Django\nFeed API" as FEED
+database "PostgreSQL" as DB
+
+== Логин ==
+U -> FE : Открывает приложение
+FE -> AUTH : POST /api/auth/login\n{username, password}
+AUTH -> DB : authenticate + INSERT AuthToken
+AUTH --> FE : {token, user{role, company_id}}
+FE -> FE : localStorage['token'] = token
+
+== Лента ==
+U -> FE : Открывает «Альфа Инсайты»
+FE -> FEED : GET /api/feed\nAuthorization: Bearer <token>
+FEED -> FEED : TokenAuth → user
+FEED -> DB : SELECT insights\nWHERE user_id=? AND status='ready'\nORDER BY relevance_score DESC
+DB --> FEED : [Insight]
+FEED --> FE : {items: [...], total, note}
+FE --> U : Карточки в ленте
+
+== Переключение роли (жюри) ==
+U -> FE : Выбирает owner_demo
+FE -> AUTH : POST /api/auth/login\n{owner_demo, ...}
+AUTH --> FE : {new_token, user{role: owner, company_id: X}}
+FE -> FEED : GET /api/feed\nBearer new_token
+FEED -> DB : SELECT insights WHERE user_id=owner_id
+DB --> FEED : [ДРУГИЕ Insight]
+FEED --> FE : {items: ...}
+FE --> U : ДРУГАЯ лента
+note right of FEED
+  Критерий «лента меняется под клиента»
+  = просто фильтр по user_id + персонализация
+  на этапе генерации (analyze)
+end note
+@enduml

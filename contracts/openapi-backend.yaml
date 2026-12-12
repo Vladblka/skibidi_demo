@@ -1,0 +1,9 @@
+# Машиночитаемое описание API: contracts/openapi-backend.json
+#
+# Файл сгенерирован из работающего Django Ninja:
+#   curl -s http://localhost:8000/api/openapi.json -o contracts/openapi-backend.json
+#
+# В нём все ручки, параметры, схемы запросов/ответов и коды ошибок:
+#   /api/auth/login, /api/auth/register, /api/auth/reference, /api/auth/me,
+#   /api/clients/*, /api/feed, /api/insights/{id},
+#   /api/insights/{id}/ask, /api/internal/*.

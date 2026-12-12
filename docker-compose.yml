@@ -1,0 +1,425 @@
+name: alfa-insights
+
+
+
+services:
+
+  db:
+
+    image: pgvector/pgvector:pg16
+
+    environment:
+
+      POSTGRES_DB: ${POSTGRES_DB:-alfa_insights}
+
+      POSTGRES_USER: ${POSTGRES_USER:-alfa}
+
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alfa_dev_password}
+
+    volumes:
+
+      - pgdata:/var/lib/postgresql/data
+
+    ports:
+
+      - "5432:5432"
+
+    healthcheck:
+
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alfa} -d ${POSTGRES_DB:-alfa_insights}"]
+
+      interval: 5s
+
+      timeout: 3s
+
+      retries: 10
+
+      start_period: 5s
+
+
+
+  
+
+  migrate:
+
+    build:
+
+      context: ./backend
+
+    env_file: .env
+
+    environment:
+
+      POSTGRES_HOST: db
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+    volumes:
+
+      - ./backend:/app
+
+    command: "true"          # entrypoint всё сделает, потом exec true → exit 0
+
+    restart: "no"
+
+
+
+  backend:
+
+    build:
+
+      context: ./backend
+
+    env_file: .env
+
+    environment:
+
+      POSTGRES_HOST: db
+
+      DJANGO_DEV: "true"
+
+      RUN_MIGRATIONS: "0"
+
+      RUN_SEED: "0"   
+
+      ML_BASE_URL: http://ml:8001
+
+      USE_MOCK_ML: "false"
+
+      LLM_DAILY_BUDGET_RUB: ${LLM_DAILY_BUDGET_RUB:-500}
+
+      ML_MIN_RELEVANCE: ${ML_MIN_RELEVANCE:-0.45}
+
+      LLM_PRICE_PROMPT_RUB_PER_1K: ${LLM_PRICE_PROMPT_RUB_PER_1K:-0.02}
+
+      LLM_PRICE_COMPLETION_RUB_PER_1K: ${LLM_PRICE_COMPLETION_RUB_PER_1K:-0.08}
+
+    ports:
+
+      - "8000:8000"
+
+    healthcheck:
+
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+
+      interval: 10s
+
+      timeout: 3s
+
+      retries: 6
+
+      start_period: 20s
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+      migrate:
+
+        condition: service_completed_successfully
+
+    volumes:
+
+      - ./backend:/app
+
+    restart: unless-stopped
+
+
+
+  worker:
+
+    build:
+
+      context: ./backend
+
+    env_file: .env
+
+    environment:
+
+      RUN_MIGRATIONS: "0"
+
+      RUN_SEED: "0"
+
+      POSTGRES_HOST: db
+
+      ML_BASE_URL: http://ml:8001
+
+      USE_MOCK_ML: "false"     # ML-сервис поднят рядом (сервис ml)
+
+      EMBEDDER_URL: ${EMBEDDER_URL:-http://embedder:8002}
+
+      DEDUP_WINDOW_HOURS: ${DEDUP_WINDOW_HOURS:-72}
+
+      DEDUP_THRESHOLD: ${DEDUP_THRESHOLD:-0.88}
+
+      DEDUP_MODE: ${DEDUP_MODE:-merge}
+
+      DEDUP_CROSS_SOURCE_ONLY: ${DEDUP_CROSS_SOURCE_ONLY:-1}
+
+      WORKER_CLASSIFY: ${WORKER_CLASSIFY:-1}
+
+      WORKER_CLASSIFY_WORKERS: ${WORKER_CLASSIFY_WORKERS:-4}
+
+      WORKER_MAX_AGE_HOURS: ${WORKER_MAX_AGE_HOURS:-6}
+
+      LLM_DAILY_BUDGET_RUB: ${LLM_DAILY_BUDGET_RUB:-500}
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+      migrate:
+
+        condition: service_completed_successfully
+
+      embedder:
+
+        condition: service_healthy
+
+      ml:
+
+        condition: service_healthy
+
+    volumes:
+
+      - ./backend:/app
+
+      - ./contracts:/contracts:ro
+
+    command: python manage.py process_raw_items --loop --interval ${WORKER_INTERVAL:-30} --batch-size ${WORKER_BATCH_SIZE:-20}
+
+    restart: unless-stopped
+
+
+
+  # ===== Фоновый расчёт персональной ленты: косинус → реранкер (пачками) → анализ → БД =====
+
+  analyzer:
+
+    build:
+
+      context: ./backend
+
+    env_file: .env
+
+    environment:
+
+      RUN_MIGRATIONS: "0"
+
+      RUN_SEED: "0"
+
+      POSTGRES_HOST: db
+
+      ML_BASE_URL: http://ml:8001
+
+      USE_MOCK_ML: "false"
+
+      LLM_DAILY_BUDGET_RUB: ${LLM_DAILY_BUDGET_RUB:-500}
+
+      ML_MIN_RELEVANCE: ${ML_MIN_RELEVANCE:-0.45}
+
+      ANALYZER_ACTIVE_DAYS: ${ANALYZER_ACTIVE_DAYS:-7}
+
+      LLM_PRICE_PROMPT_RUB_PER_1K: ${LLM_PRICE_PROMPT_RUB_PER_1K:-0.02}
+
+      LLM_PRICE_COMPLETION_RUB_PER_1K: ${LLM_PRICE_COMPLETION_RUB_PER_1K:-0.08}
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+      migrate:
+
+        condition: service_completed_successfully
+
+      ml:
+
+        condition: service_healthy
+
+    volumes:
+
+      - ./backend:/app
+
+    command: python manage.py analyze_feed --loop --interval ${ANALYZER_INTERVAL:-300} --window ${ANALYZER_WINDOW:-200} --select ${ANALYZER_SELECT:-20} --min-similarity ${SELECT_MIN_SIMILARITY:-0.0} --min-score ${ANALYZER_MIN_SCORE:-5} --top-k ${ANALYZER_TOP_K:-5}
+
+    restart: unless-stopped
+
+
+
+  embedder:
+
+    build:
+
+      context: ./ml/embedder
+
+      # модель качается в образ при сборке — передаём то же значение, что уйдёт в рантайм
+
+      args:
+
+        EMBEDDER_MODEL: ${EMBEDDER_MODEL:-sergeyzh/rubert-mini-frida}
+
+        EMBEDDER_DIM: ${EMBEDDER_DIM:-312}
+
+    environment:
+
+      EMBEDDER_MODEL: ${EMBEDDER_MODEL:-sergeyzh/rubert-mini-frida}
+
+      EMBEDDER_DIM: ${EMBEDDER_DIM:-312}
+
+    expose:
+
+      - "8002"
+
+    healthcheck:
+
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
+
+      interval: 10s
+
+      timeout: 5s
+
+      retries: 12
+
+      start_period: 90s
+
+    restart: unless-stopped
+
+
+
+  parser:
+
+    build:
+
+      context: ./parser
+
+    environment:
+
+      BACKEND_URL: http://backend:8000
+
+      ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN}
+
+      PARSER_STATE_PATH: /state/state.db
+
+      PARSER_INTERVAL_SECONDS: ${PARSER_INTERVAL_SECONDS:-60}
+
+      PARSER_FULLTEXT: ${PARSER_FULLTEXT:-1}
+
+    volumes:
+
+      - parser_state:/state
+
+    depends_on:
+
+      backend:
+
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+
+  # ===== ML-сервис: пайплайн за контрактом /classify|/select|/analyze|/analyze_batch|/ask =====
+
+  # Сборка из корня проекта: ml_service/Dockerfile копирует news_pipeline, ml_service и PDF аналитики.
+
+  ml:
+
+    build:
+
+      context: .
+
+      dockerfile: ml/ml_service/Dockerfile
+
+    env_file: .env
+
+    environment:
+
+      ML_CONFIG: /app/ml_service/config.yaml
+
+      ML_DATABASE_URL: postgresql://${POSTGRES_USER:-alfa}:${POSTGRES_PASSWORD:-alfa_dev_password}@db:5432/${POSTGRES_DB:-alfa_insights}
+
+      ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN}
+
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+
+      ML_MOCK: ${ML_MOCK:-false}
+
+      ML_ANALYTICS_DIR: /app/analytics
+
+      ML_ANALYTICS_INDEX: /models/analytics
+
+      ML_ANALYTICS_MIN_SIMILARITY: ${ML_ANALYTICS_MIN_SIMILARITY:-0.30}
+
+      ML_ANALYTICS_ENABLED: ${ML_ANALYTICS_ENABLED:-1}
+
+      HF_HOME: /models/hf
+
+    expose:
+
+      - "8001"
+
+    ports:
+
+      - "8001:8001"
+
+    volumes:
+
+      - ml_models:/models
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+
+volumes:
+
+  pgdata:
+
+  parser_state:
+
+  ml_models:
+
+
+
+networks:
+
+  default:
+
+    # 172.18.0.0/16 конфликтует с xray_tun (172.18.0.1/30) при включённом VPN:
+
+    # трафик к контейнерам уходит в туннель вместо docker-моста.
+
+    ipam:
+
+      config:
+
+        - subnet: 10.201.0.0/16
+

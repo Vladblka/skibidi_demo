@@ -1,0 +1,89 @@
+@if (data()) {
+<button
+  class="ask-ai"
+  type="button"
+  [class.ask-ai--hidden]="active()"
+  [attr.inert]="active() ? '' : null"
+  [attr.aria-hidden]="active()"
+  (click)="changeState()"
+  aria-label="Спросить ИИ об этом инсайте"
+>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+    <circle cx="12" cy="12" r="3.5" />
+  </svg>
+  <span>Спросить ИИ</span>
+</button>
+
+<div class="ai-chat" [class.ai-chat--open]="active()" [attr.inert]="active() ? null : ''" [attr.aria-hidden]="!active()" role="dialog" aria-label="ИИ-ассистент по инсайту">
+  <div class="ai-chat__header">
+    <div class="ai-chat__header-left">
+      <span class="ai-chat__badge" aria-hidden="true">ИИ</span>
+      <div class="ai-chat__titles">
+        <span class="ai-chat__title">Ассистент по инсайту</span>
+        <span class="ai-chat__subtitle">{{ data()!.event.title }}</span>
+      </div>
+    </div>
+    <button class="ai-chat__close" type="button" (click)="changeState()" aria-label="Закрыть чат">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="ai-chat__messages" #chatLog>
+    @if (messages().length === 0 && !loading()) {
+    <div class="ai-chat__empty">
+      <span class="ai-chat__empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z" />
+          <path d="M8 12h.01M12 12h.01M16 12h.01" />
+        </svg>
+      </span>
+      <p>Задайте вопрос по этому инсайту.</p>
+      <p class="ai-chat__hint">Например: «Какие риски это создаёт для моей отрасли?»</p>
+    </div>
+    }
+
+    @for (m of messages(); track $index) {
+    <div class="ai-chat__message" [class.ai-chat__message--user]="m.role === 'user'">
+      <div class="ai-chat__bubble">{{ m.text }}</div>
+      @if (m.sources && m.sources.length) {
+      <div class="ai-chat__sources">
+        <span class="ai-chat__sources-label">Источники</span>
+        @for (s of m.sources; track $index) {
+        <a [href]="s.url" target="_blank" rel="noopener">{{ s.title }}</a>
+        }
+      </div>
+      }
+    </div>
+    }
+
+    @if (loading()) {
+    <div class="ai-chat__message">
+      <div class="ai-chat__bubble ai-chat__bubble--loading" aria-label="Ассистент печатает">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div class="ai-chat__composer">
+    <div class="ai-chat__options">
+      <input
+        type="text"
+        placeholder="Спросить об этом инсайте…"
+        aria-label="Вопрос по инсайту"
+        #input
+        (keyup.enter)="sendQuestion()"
+      />
+      <button type="button" class="ai-chat__send" (click)="sendQuestion()" aria-label="Отправить вопрос">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13M13 6l6 6-6 6" />
+        </svg>
+      </button>
+    </div>
+    <p class="ai-chat__note">Ответ строится только по контексту инсайта и проверенной аналитики.</p>
+  </div>
+</div>
+}

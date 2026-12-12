@@ -1,0 +1,52 @@
+{
+  "company": {
+    "synthetic_u": "client_1",
+    "name": "ООО «ТехСнаб»",
+    "industry": "Оптовая торговля",
+    "industry_code": "46.51",
+    "group_id": "",
+    "org_type": "ООО",
+    "okfs_name": "",
+    "okved_code": "46.51",
+    "okved_name": "Оптовая торговля",
+    "eco_mark": "",
+    "age_graduation": "3–5 лет",
+    "workers_fns": "до 15",
+    "workers_spark": "",
+    "cl_type": "потенциальный",
+    "revenue": 136493000.0,
+    "city": "Новосибирск",
+    "region": "Новосибирская область",
+    "negative_mark": false
+  },
+  "products": {
+    "rko": true,
+    "guarantees": false,
+    "loans": true,
+    "leasing": false,
+    "deposits": false,
+    "payroll": true,
+    "factoring": false
+  },
+  "product_labels": ["РКО", "Кредиты", "Зарплатный проект"],
+  "foreign_trade": {
+    "fts_flag": true,
+    "country": "Китай"
+  },
+  "group": {
+    "group_id": "",
+    "size": 0,
+    "other_companies": []
+  },
+  "counterparties": {
+    "top": [],
+    "concentration": 0.0,
+    "total_volume": 0,
+    "region_exposure": []
+  },
+  "beneficiaries": {
+    "shared": []
+  },
+  "role": "cfo",
+  "role_focus": ["ключевая ставка", "кредиты", "лизинг", "финансирование", "инфляция"]
+}

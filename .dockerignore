@@ -1,0 +1,19 @@
+__pycache__
+*.pyc
+.venv
+.env
+tests/
+.git
+.pytest_cache
+ml/news_pipeline/models
+ml/news_pipeline/output
+ml/news_pipeline/__pycache__
+ml/ml_service/**/__pycache__
+# аналитика банка нужна ML-сервису для RAG; остальные данные в образ не тащим
+data/demo_users.json
+data/mock_ml
+data/static
+data/synthetic
+docs/
+frontend/
+*.tar

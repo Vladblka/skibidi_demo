@@ -1,0 +1,12 @@
+{
+  "now": "2026-10-23T12:00:00+03:00",
+  "labels": {
+    "1650": {"should_pass": true, "expected_impact": "negative", "note": "пошлины на ввоз техники"},
+    "1651": {"should_pass": true, "expected_impact": "negative", "note": "маркировка и сертификация"},
+    "1652": {"should_pass": true, "expected_impact": "negative", "note": "курс валют"},
+    "1653": {"should_pass": true, "expected_impact": "positive", "note": "региональные льготы"},
+    "1654": {"should_pass": true, "expected_impact": "positive", "note": "рост корпоративного спроса"},
+    "1655": {"should_pass": true, "expected_impact": "negative", "note": "топливо, слабое влияние"},
+    "1656": {"should_pass": false, "expected_impact": "none", "note": "спорт, вне отрасли"}
+  }
+}

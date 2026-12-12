@@ -1,0 +1,532 @@
+{
+  "$defs": {
+    "AiOpinionOut": {
+      "properties": {
+        "impact": {
+          "enum": [
+            "positive",
+            "negative",
+            "mixed",
+            "none"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "impact_strength": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Impact Strength",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "factors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FactorOut"
+          },
+          "title": "Factors",
+          "type": "array"
+        },
+        "actions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "impact",
+        "impact_strength",
+        "summary",
+        "confidence"
+      ],
+      "title": "AiOpinionOut",
+      "type": "object"
+    },
+    "Digest": {
+      "properties": {
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "key_risks": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Key Risks",
+          "type": "array"
+        },
+        "key_opportunities": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Key Opportunities",
+          "type": "array"
+        },
+        "recommended_actions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Recommended Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "title": "Digest",
+      "type": "object"
+    },
+    "FactorOut": {
+      "properties": {
+        "type": {
+          "enum": [
+            "growth",
+            "risk"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "fact",
+            "assumption"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "quote_verified": {
+          "title": "Quote Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "description",
+        "basis",
+        "quote",
+        "quote_verified"
+      ],
+      "title": "FactorOut",
+      "type": "object"
+    },
+    "ItemOut": {
+      "properties": {
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "news": {
+          "$ref": "#/$defs/NewsOut"
+        },
+        "relevance": {
+          "$ref": "#/$defs/RelevanceOut"
+        },
+        "ai_opinion": {
+          "$ref": "#/$defs/AiOpinionOut"
+        },
+        "validation": {
+          "$ref": "#/$defs/ValidationOut"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelOut"
+        },
+        "disclaimer": {
+          "title": "Disclaimer",
+          "type": "string"
+        },
+        "retrieval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrievalInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "rank",
+        "news",
+        "relevance",
+        "ai_opinion",
+        "validation",
+        "model",
+        "disclaimer"
+      ],
+      "title": "ItemOut",
+      "type": "object"
+    },
+    "MetaOut": {
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "degraded",
+            "empty"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "candidates_total": {
+          "title": "Candidates Total",
+          "type": "integer"
+        },
+        "passed_rerank": {
+          "title": "Passed Rerank",
+          "type": "integer"
+        },
+        "analyzed": {
+          "title": "Analyzed",
+          "type": "integer"
+        },
+        "shown": {
+          "title": "Shown",
+          "type": "integer"
+        },
+        "failed": {
+          "title": "Failed",
+          "type": "integer"
+        },
+        "empty_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty Reason"
+        },
+        "retrieval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MetaRetrieval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "status",
+        "candidates_total",
+        "passed_rerank",
+        "analyzed",
+        "shown",
+        "failed"
+      ],
+      "title": "MetaOut",
+      "type": "object"
+    },
+    "MetaRetrieval": {
+      "properties": {
+        "topics_total": {
+          "default": 0,
+          "title": "Topics Total",
+          "type": "integer"
+        },
+        "candidates_found": {
+          "default": 0,
+          "title": "Candidates Found",
+          "type": "integer"
+        },
+        "filtered_by_similarity": {
+          "default": 0,
+          "title": "Filtered By Similarity",
+          "type": "integer"
+        },
+        "filtered_by_recency": {
+          "default": 0,
+          "title": "Filtered By Recency",
+          "type": "integer"
+        }
+      },
+      "title": "MetaRetrieval",
+      "type": "object"
+    },
+    "ModelOut": {
+      "properties": {
+        "reranker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reranker"
+        },
+        "analysis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Analysis"
+        }
+      },
+      "title": "ModelOut",
+      "type": "object"
+    },
+    "NewsOut": {
+      "properties": {
+        "article_id": {
+          "title": "Article Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "duplicates_count": {
+          "default": 1,
+          "title": "Duplicates Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "article_id",
+        "title",
+        "text"
+      ],
+      "title": "NewsOut",
+      "type": "object"
+    },
+    "RelevanceOut": {
+      "properties": {
+        "score": {
+          "title": "Score",
+          "type": "integer"
+        },
+        "max_score": {
+          "title": "Max Score",
+          "type": "integer"
+        },
+        "criteria": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "title": "Criteria",
+          "type": "object"
+        },
+        "matched_topics": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Matched Topics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "score",
+        "max_score",
+        "criteria"
+      ],
+      "title": "RelevanceOut",
+      "type": "object"
+    },
+    "RetrievalInfo": {
+      "description": "Семантическая связь новости с темами клиента (косинус эмбеддингов).",
+      "properties": {
+        "matched_to": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Matched To",
+          "type": "object"
+        },
+        "best_topic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Topic"
+        },
+        "top_cosine": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Top Cosine"
+        }
+      },
+      "title": "RetrievalInfo",
+      "type": "object"
+    },
+    "ValidationOut": {
+      "properties": {
+        "schema_ok": {
+          "title": "Schema Ok",
+          "type": "boolean"
+        },
+        "quotes_verified_ratio": {
+          "title": "Quotes Verified Ratio",
+          "type": "number"
+        },
+        "needs_review": {
+          "title": "Needs Review",
+          "type": "boolean"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_ok",
+        "quotes_verified_ratio",
+        "needs_review"
+      ],
+      "title": "ValidationOut",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "company_id": {
+      "title": "Company Id",
+      "type": "string"
+    },
+    "profile_version": {
+      "title": "Profile Version",
+      "type": "integer"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "meta": {
+      "$ref": "#/$defs/MetaOut"
+    },
+    "digest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Digest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "company_id",
+    "profile_version",
+    "generated_at",
+    "items",
+    "meta"
+  ],
+  "title": "PipelineResult",
+  "type": "object"
+}

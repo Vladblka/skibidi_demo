@@ -1,0 +1,32 @@
+@startuml Seq_Live_Demo
+actor "Жюри" as J
+participant "Django Admin\n/admin" as ADM
+participant "Worker" as W
+participant "ML FastAPI" as ML
+participant "Angular" as FE
+database "PostgreSQL" as DB
+
+J -> ADM : RawItem → action «Создать demo-новость»
+ADM -> DB : INSERT RawItem (status='new')
+ADM --> J : «Воркер обработает за 30 сек»
+
+note over W : следующий цикл (≤30 сек)
+W -> DB : SELECT RawItem WHERE status='new'
+W -> ML : POST /classify
+ML --> W : {topics[], industries[], regions[], event_type, importance}
+W -> DB : INSERT Event
+W -> ML : POST /analyze (для каждого user)
+ML --> W : AnalyzeResponse
+W -> DB : INSERT Insight + ToolCallLog + LLMUsageLog
+
+J -> FE : Обновляет ленту
+FE -> DB : GET /api/feed
+DB --> FE : [новые карточки]
+FE --> J : В ленте появился свежий инсайт
+
+note right of J
+  Доказывает критерий:
+  «решение не зависит от заранее
+  подготовленных сценариев»
+end note
+@enduml

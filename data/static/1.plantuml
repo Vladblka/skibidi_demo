@@ -1,0 +1,81 @@
+@startuml Architecture_Overview
+!$FRONTEND = "#E1F5FE"
+!$BACKEND  = "#FFF3E0"
+!$MLC      = "#F3E5F5"
+!$DB_COLOR = "#E8F5E9"
+!$PARSER   = "#FFEBEE"
+
+actor "ЛПР (CFO/казначей/owner)" as User
+actor "Жюри / Админ" as Admin
+
+node "Frontend\nAngular + Nginx\n:80" as FE $FRONTEND {
+  [SPA] as SPA
+}
+
+node "Backend\nDjango Ninja\n:8000" as BE $BACKEND {
+  [Auth API] as AuthAPI
+  [Clients API] as ClientsAPI
+  [Feed API] as FeedAPI
+  [Insights API\n(+ ASK)] as InsightsAPI
+  [Internal API\nX-Service-Token] as InternalAPI
+  [Django Admin\n/admin] as DjangoAdmin
+  [Worker\nprocess_raw_items] as Worker
+  [ml_gateway\nhttpx + Pydantic] as Gateway
+}
+
+node "ML\nFastAPI\n:8001 (internal)" as MLNode $MLC {
+  [POST /classify] as MLClassify
+  [POST /analyze] as MLAnalyze
+  [POST /ask] as MLAsk
+  [GET /health] as MLHealth
+  [RAG + VectorDB\n+ LLM Gateway] as MLRAG
+}
+
+node "Parser\nPython worker\n(internal)" as ParserNode $PARSER {
+  [fetch RSS/API] as ParserFetch
+}
+
+database "PostgreSQL\n:5432" as DB $DB_COLOR
+
+User --> SPA
+Admin --> SPA
+Admin --> DjangoAdmin
+
+SPA --> AuthAPI : POST /api/auth/login\nGET /api/auth/me\nPOST /api/auth/logout
+SPA --> ClientsAPI : GET /api/clients\nGET /api/clients/{id}/context\nGET /api/clients/me/context
+SPA --> FeedAPI : GET /api/feed\nGET /api/feed/candidates\nGET /api/feed/raw
+SPA --> InsightsAPI : GET /api/insights/{id}\nPOST /api/insights/{id}/ask
+
+AuthAPI --> DB
+ClientsAPI --> DB
+FeedAPI --> DB
+InsightsAPI --> DB
+DjangoAdmin --> DB
+Worker --> DB
+
+ParserFetch --> InternalAPI : POST /api/internal/raw-items\nX-Service-Token
+InternalAPI --> DB
+
+Gateway --> MLClassify : POST /classify
+Gateway --> MLAnalyze : POST /analyze
+Gateway --> MLAsk : POST /ask
+
+Worker --> Gateway
+InsightsAPI --> Gateway
+
+MLClassify --> MLRAG
+MLAnalyze --> MLRAG
+MLAsk --> MLRAG
+
+MLAsk ..> InternalAPI : GET /api/internal/llm-budget\nX-Service-Token
+
+note right of MLRAG
+  ML сам владеет RAG:
+  - 9 PDF аналитики Альфа-Банка
+  - эмбеддинги
+  - retrieval
+  - вызовы разрешённых LLM
+  Django ничего не знает про документы
+end note
+
+@enduml

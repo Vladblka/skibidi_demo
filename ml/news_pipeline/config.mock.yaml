@@ -1,0 +1,44 @@
+# Офлайн-конфиг для `python demo.py --mock`: эмбеддер без сети (stub) и уменьшенные лимиты.
+# Боевой конфиг — config.yaml. Задачи (tasks) здесь не переопределяются: берутся значения из config.py.
+llm:
+  max_retries: 0
+  backoff_base_s: 0.0
+  jitter_s: 0.0
+  probe_json_mode: false
+
+embed:
+  backend: stub
+  dim: 256
+  normalize: true
+  batch_size: 32
+
+retrieval:
+  per_topic_k: 3
+  min_similarity: 0.22      # калибровка под StubEmbedder на data/news_db.json
+  max_candidates: 10
+  recency_days: 30
+  status_filter: processed
+  concurrency: 5
+
+reranker:
+  min_score: 4
+  top_n: 10
+  freshness_days: 14
+  max_tokens: 80
+  concurrency: 5
+  parse_retries: 2
+
+analysis:
+  concurrency: 3
+  max_tokens: 1000
+  parse_retries: 2
+
+validation:
+  show_impact_none: false
+  show_needs_review: true
+
+output:
+  schema_version: "1.1"
+  schema_path: schemas/result.schema.json
+
+log_level: WARNING

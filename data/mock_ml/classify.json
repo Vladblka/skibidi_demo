@@ -1,0 +1,11 @@
+{
+  "topics": ["ключевая ставка", "ЦБ", "монетарная политика"],
+  "industries": ["металлургия"],
+  "regions": ["Москва"],
+  "event_type": "rate_decision",
+  "importance": 0.85,
+  "companies": ["SYNTH_DEMO_001"],
+  "summary": "ЦБ сохранил ставку на 14%",
+  "trace": [{"step_order": 0, "step": "classify", "tool": "llm_generate", "ok": true, "duration_ms": 400}],
+  "llm_usage": [{"model": "gemma-4-26b-a4b", "stage": "classify", "prompt_tokens": 800, "completion_tokens": 100, "cost_rub": 0.02}]
+}

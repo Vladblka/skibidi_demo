@@ -1,0 +1,365 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  min-height: 100dvh;
+  background: var(--paper);
+
+  &__intro {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: clamp(1.5rem, 2.5vw, 2.75rem);
+    background:
+      radial-gradient(120% 90% at 100% 0%, #2b2e35 0%, transparent 55%),
+      var(--dark);
+    color: #fff;
+    overflow: hidden;
+  }
+
+  &__foot {
+    max-width: 26rem;
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.55;
+    color: #8f959e;
+  }
+
+  &__panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  &__inner {
+    width: min(100%, 40rem);
+  }
+
+  &__tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+    padding: 0.3rem;
+    background: var(--canvas-2);
+    border-radius: 999px;
+  }
+
+  &__tab {
+    padding: 0.55rem 1.2rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      box-shadow 0.18s ease;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &--active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+  }
+
+  &__head {
+    margin-bottom: 1.5rem;
+
+    h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.85rem, 3vw, 2.4rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    p {
+      margin: 0.7rem 0 0;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+  }
+
+  &__switch {
+    margin: 1.15rem 0 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 2rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: none;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+      transition: transform 0.18s ease;
+    }
+
+    &:hover {
+      color: var(--accent);
+
+      svg {
+        transform: translateX(-3px);
+      }
+    }
+  }
+}
+
+.brand--inverse {
+  color: #fff;
+
+  .brand__mark {
+    background: var(--accent);
+  }
+
+  .brand__text small {
+    color: #8f959e;
+  }
+}
+
+.pitch {
+  max-width: 30rem;
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+    font-weight: 400;
+    line-height: 1.07;
+    letter-spacing: -0.02em;
+  }
+
+  &__lead {
+    margin: 1.2rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: #b7bcc4;
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.9rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 0.8rem;
+      font-size: 0.88rem;
+      color: #d3d7dc;
+    }
+
+    span {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      color: var(--accent);
+      min-width: 1.3rem;
+    }
+  }
+}
+
+.form {
+  display: grid;
+  gap: 0.95rem;
+
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  &__error {
+    margin: 0;
+    padding: 0.65rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background: var(--negative-soft);
+    color: var(--negative);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  &__submit {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.85rem 1.1rem;
+    font-size: 0.92rem;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 0;
+
+  &__label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  &__input {
+    width: 100%;
+    padding: 0.68rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--ink);
+    font-size: 0.9rem;
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+
+    &::placeholder {
+      color: #a3a8b0;
+    }
+
+    &:hover {
+      border-color: #cfd1d6;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+  }
+
+  &__select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+      linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.05rem) calc(50% - 0.1rem),
+      calc(100% - 0.7rem) calc(50% - 0.1rem);
+    background-size: 0.35rem 0.35rem;
+    background-repeat: no-repeat;
+    padding-right: 2rem;
+  }
+
+  &__hint {
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: var(--muted);
+
+    &--error {
+      color: var(--negative);
+    }
+  }
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--accent-dark);
+  }
+}
+
+.form__section {
+  display: grid;
+  gap: 0.95rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+
+  &:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.form__legend {
+  padding: 0;
+  margin-bottom: 0.2rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__req {
+  color: var(--negative);
+}
+
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .auth__intro {
+    position: static;
+    height: auto;
+    gap: 1.5rem;
+  }
+
+  .pitch h1 {
+    font-size: clamp(1.9rem, 7vw, 2.6rem);
+  }
+
+  .pitch__list {
+    display: none;
+  }
+
+  .auth__foot {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .form__row {
+    grid-template-columns: 1fr;
+  }
+
+  .auth__tab {
+    padding: 0.5rem 1rem;
+  }
+}

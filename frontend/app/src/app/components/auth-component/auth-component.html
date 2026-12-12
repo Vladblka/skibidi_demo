@@ -1,0 +1,278 @@
+<div class="auth">
+  <aside class="auth__intro">
+    <a class="brand brand--inverse" routerLink="/" aria-label="Бизнес-инсайты — на главную">
+      <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg></span>
+      <span class="brand__text">
+        <strong>Бизнес-инсайты</strong>
+        <small>бизнес-аналитика</small>
+      </span>
+    </a>
+
+    <div class="pitch">
+      <p class="eyebrow eyebrow--light">Доступ к ленте</p>
+      <h1>Ваша компания, ваша роль, ваши инсайты.</h1>
+      <p class="pitch__lead">
+        Зарегистрируйтесь, опишите компанию и роль — лента соберётся под ваш бизнес-контекст.
+      </p>
+      <ul class="pitch__list">
+        <li><span>01</span>Создайте аккаунт в один шаг</li>
+        <li><span>02</span>Заполните профиль компании</li>
+        <li><span>03</span>Читайте персональные инсайты и задавайте вопросы ИИ</li>
+      </ul>
+    </div>
+
+    <p class="auth__foot">
+      Демонстрационный стенд. Профиль компании нужен только для расчёта ленты; данные не проверяются по реестрам.
+    </p>
+  </aside>
+
+  <main class="auth__panel">
+    <div class="auth__inner">
+      <div class="auth__tabs" role="tablist" aria-label="Вход и регистрация">
+        <button
+          class="auth__tab"
+          type="button"
+          role="tab"
+          [class.auth__tab--active]="mode() === 'login'"
+          [attr.aria-selected]="mode() === 'login'"
+          (click)="setMode('login')"
+        >
+          Вход
+        </button>
+        <button
+          class="auth__tab"
+          type="button"
+          role="tab"
+          [class.auth__tab--active]="mode() === 'register'"
+          [attr.aria-selected]="mode() === 'register'"
+          (click)="setMode('register')"
+        >
+          Регистрация
+        </button>
+      </div>
+
+      @if (mode() === 'login') {
+      <header class="auth__head">
+        <h2>С возвращением</h2>
+        <p>Войдите, чтобы открыть персональную подборку инсайтов.</p>
+      </header>
+
+      <form class="form" [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate>
+        <label class="field">
+          <span class="field__label">Логин</span>
+          <input
+            class="field__input"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            placeholder="ivan_petrov"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Пароль</span>
+          <input
+            class="field__input"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Минимум 8 символов"
+          />
+        </label>
+
+        @if (error()) {
+        <p class="form__error" role="alert">{{ error() }}</p>
+        }
+
+        <button class="btn btn--primary form__submit" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Входим…' : 'Войти' }}
+        </button>
+      </form>
+
+      <p class="auth__switch">
+        Нет аккаунта?
+        <button class="link" type="button" (click)="setMode('register')">Зарегистрироваться</button>
+      </p>
+      } @else {
+      <header class="auth__head">
+        <h2>Создайте аккаунт</h2>
+        <p>Данные компании нужны, чтобы собрать ленту под ваш бизнес и роль.</p>
+      </header>
+
+      <form class="form" [formGroup]="registerForm" (ngSubmit)="submitRegister()" novalidate>
+        <fieldset class="form__section">
+          <legend class="form__legend">Учётная запись</legend>
+
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Имя <span class="field__req">*</span></span>
+              <input
+                class="field__input"
+                type="text"
+                formControlName="first_name"
+                autocomplete="given-name"
+                placeholder="Иван"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Фамилия <span class="field__req">*</span></span>
+              <input
+                class="field__input"
+                type="text"
+                formControlName="last_name"
+                autocomplete="family-name"
+                placeholder="Петров"
+              />
+            </label>
+          </div>
+
+          <label class="field">
+            <span class="field__label">Логин <span class="field__req">*</span></span>
+            <input
+              class="field__input"
+              type="text"
+              formControlName="username"
+              autocomplete="username"
+              placeholder="ivan_petrov"
+            />
+            @if (registerForm.controls.username.touched && registerForm.controls.username.invalid) {
+            <span class="field__hint field__hint--error">
+              От 3 до 150 символов: буквы, цифры и @ . + - _
+            </span>
+            }
+          </label>
+
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Пароль <span class="field__req">*</span></span>
+              <input
+                class="field__input"
+                type="password"
+                formControlName="password"
+                autocomplete="new-password"
+                placeholder="Минимум 8 символов"
+              />
+              @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+              <span class="field__hint field__hint--error">Минимум 8 символов</span>
+              }
+            </label>
+
+            <label class="field">
+              <span class="field__label">Роль <span class="field__req">*</span></span>
+              <select class="field__input field__select" formControlName="role">
+                @for (role of roles; track role.value) {
+                <option [value]="role.value">{{ role.label }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="form__section" formGroupName="company">
+          <legend class="form__legend">Компания</legend>
+
+          @let ref = reference();
+          <label class="field">
+            <span class="field__label">Название компании <span class="field__req">*</span></span>
+            <input
+              class="field__input"
+              type="text"
+              formControlName="name"
+              autocomplete="organization"
+              placeholder="ООО «Пример»"
+            />
+            @if (registerForm.controls.company.controls.name.touched &&
+            registerForm.controls.company.controls.name.invalid) {
+            <span class="field__hint field__hint--error">От 2 до 200 символов</span>
+            }
+          </label>
+
+          <label class="field">
+            <span class="field__label">Отрасль <span class="field__req">*</span></span>
+            <select class="field__input field__select" formControlName="industry">
+              <option value="" disabled>Выберите отрасль</option>
+              @for (item of ref.industries; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Форма организации <span class="field__req">*</span></span>
+              <select class="field__input field__select" formControlName="org_type">
+                @for (item of ref.org_types; track item.value) {
+                <option [value]="item.value">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Регион <span class="field__req">*</span></span>
+              <select class="field__input field__select" formControlName="region">
+                <option value="" disabled>Выберите регион</option>
+                @for (item of ref.regions; track item.value) {
+                <option [value]="item.value">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Город</span>
+              <input
+                class="field__input"
+                type="text"
+                formControlName="city"
+                autocomplete="address-level2"
+                placeholder="Москва"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Выручка, ₽/год</span>
+              <input
+                class="field__input"
+                type="text"
+                inputmode="decimal"
+                formControlName="revenue_company"
+                placeholder="1 200 000 000"
+              />
+              @if (registerForm.controls.company.controls.revenue_company.touched &&
+              registerForm.controls.company.controls.revenue_company.invalid) {
+              <span class="field__hint field__hint--error">Неотрицательное число</span>
+              }
+            </label>
+          </div>
+        </fieldset>
+
+        @if (error()) {
+        <p class="form__error" role="alert">{{ error() }}</p>
+        }
+
+        <button class="btn btn--primary form__submit" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Создаём аккаунт…' : 'Создать аккаунт' }}
+        </button>
+
+        <p class="form__note">
+          Регистрируясь, вы соглашаетесь с правилами демо-стенда: данные компании не проверяются.
+        </p>
+      </form>
+
+      <p class="auth__switch">
+        Уже есть аккаунт?
+        <button class="link" type="button" (click)="setMode('login')">Войти</button>
+      </p>
+      }
+
+      <a class="auth__back" routerLink="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H6M11 6l-6 6 6 6" />
+        </svg>
+        На главную
+      </a>
+    </div>
+  </main>
+</div>

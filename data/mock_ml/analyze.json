@@ -1,0 +1,65 @@
+{
+  "request_id": "uuid4 (тот же, что и во входе)",
+  "event": {
+    "title": "...",
+    "summary": "...",
+    "facts": ["..."],
+    "sources": [
+      {"type": "news", "ref_id": "raw_42", "url": "...", "quote": "..."}
+    ]
+  },
+  "relevance": {
+    "score": 0.87,
+    "reasons": [
+      "У компании есть кредитные продукты (CL_PRODUCT_LOA_MARK=true)",
+      "Топ-контрагент — банк, кредитующий по плавающей ставке",
+      "Выручка 25 млрд руб, чувствительна к стоимости финансирования"
+    ]
+  },
+  "bank_view": {
+    "text": "Аналитики ЦМИ Альфа-Банка отмечают: сохранение ставки на 14% означает, что период быстрого удешевления кредитов временно приостановлен...",
+    "label": "Позиция Альфа-Банка",
+    "sources": ["analytics_007"],
+    "quotes": [
+      {"analytics_id": "analytics_007", "quote": "ставка без изменения на 14,0%, риторика стала жёстче"}
+    ]
+  },
+  "ai_interpretation": {
+    "what_happened": "11 сентября 2026 совет директоров ЦБ сохранил ключевую ставку на 14% годовых.",
+    "why_for_this_company": "У ООО «Северсталь-Метиз» есть кредитный портфель 2,3 млрд ₽, привязанный к ключевой ставке. Сохранение ставки означает, что нагрузка на обслуживание долга не снизится.",
+    "risks": [
+      "Рост процентных платежей на 15-20 млн ₽/год",
+      "Удорожание рефинансирования в Q4 2026"
+    ],
+    "opportunities": [
+      "Зафиксировать ставку через хеджирование процентного риска",
+      "Пересмотреть структуру кредитного портфеля"
+    ],
+    "possible_actions": [
+      "Обсудить с Альфа-Банком рефинансирование на текущих условиях",
+      "Оценить долю займов с плавающей ставкой"
+    ],
+    "confidence": 0.82
+  },
+  "sources": [
+    {"type": "news", "ref_id": "raw_42", "title": "ЦБ сохранил ставку", "url": "...", "quote": "..."},
+    {"type": "analytics", "ref_id": "analytics_007", "title": "Ключевая ставка ЦБ РФ", "quote": "..."},
+    {"type": "client_feature", "ref_id": "CL_PRODUCT_LOA_MARK", "title": "Продукт: кредиты"}
+  ],
+  "trace": [
+    {"step_order": 0, "step": "load_client_context", "tool": "backend_profile", "ok": true, "duration_ms": 5},
+    {"step_order": 1, "step": "search_news", "tool": "news_search", "ok": true, "duration_ms": 340,
+     "sources": ["raw_42", "raw_44"]},
+    {"step_order": 2, "step": "rag_alfa", "tool": "rag_alfa", "ok": true, "duration_ms": 210,
+     "sources": ["analytics_007"]},
+    {"step_order": 3, "step": "generate", "tool": "llm_generate", "ok": true, "duration_ms": 4200},
+    {"step_order": 4, "step": "self_check", "tool": "self_check", "ok": true, "duration_ms": 380,
+     "warnings": []}
+  ],
+  "llm_usage": [
+    {"model": "qwen3.6-35b-a3b", "stage": "generate_interpretation",
+     "prompt_tokens": 980, "completion_tokens": 260, "cost_rub": 0.18},
+    {"model": "gemma-4-26b-a4b", "stage": "self_check",
+     "prompt_tokens": 420, "completion_tokens": 80, "cost_rub": 0.01}
+  ]
+}

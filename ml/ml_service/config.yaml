@@ -1,0 +1,127 @@
+# Конфиг ML-сервиса: базовый пайплайн + префиксы и порог под векторы alfa-meganews.
+# Сгенерирован scripts/make_config.py — правьте здесь, если нужны отличия от news_pipeline.
+llm:
+  base_url: https://api.deepseek.com
+  api_key_env: DEEPSEEK_API_KEY
+  env_path_var: ENV_PATH
+  default_env_path: .env
+  max_retries: 3
+  backoff_base_s: 1.0
+  backoff_max_s: 20.0
+  jitter_s: 0.25
+  probe_json_mode: true
+allowed_models:
+- deepseek-flash
+models:
+  deepseek-flash:
+    reasoning_effort: high
+    extra_body:
+      thinking:
+        type: enabled
+    no_reasoning_extra_body:
+      thinking:
+        type: disabled
+tasks:
+  reranker:
+    primary: deepseek-flash
+    timeout_s: 40
+    disable_reasoning: true
+  topics:
+    primary: deepseek-flash
+    timeout_s: 60
+    disable_reasoning: true
+  analysis:
+    primary: deepseek-flash
+    timeout_s: 60
+    disable_reasoning: false
+  digest:
+    primary: deepseek-flash
+    timeout_s: 60
+    disable_reasoning: true
+  ask:
+    primary: deepseek-flash
+    timeout_s: 60
+    disable_reasoning: true
+profile:
+  revenue_unit: тыс. руб.
+  topics_count: 10
+  topics_max_tokens: 900
+embed:
+  backend: sentence-transformers
+  model: sergeyzh/rubert-mini-frida
+  dim: 312
+  normalize: true
+  device: cpu
+  cache_dir: models/
+  batch_size: 32
+  max_chars: 2000
+  prefix: 'search_document: '
+  query_prefix: 'search_query: '
+retrieval:
+  per_topic_k: 8
+  min_similarity: 0.15
+  max_candidates: 40
+  recency_days: 30
+  status_filter: processed
+  concurrency: 10
+payments:
+  top_n: 5
+  min_payments: 1
+  share_round: 2
+reranker:
+  weights:
+    c1: 3
+    c2: 2
+    c3: 2
+    c4: 1
+    c5: 3
+  min_score: 5
+  top_n: 10
+  freshness_days: 14
+  future_tolerance_hours: 24
+  text_chars: 1200
+  min_text_chars: 40
+  max_tokens: 80
+  concurrency: 10
+  max_fail_ratio: 0.5
+  parse_retries: 2
+  batch_size: 4
+  batch_text_chars: 900
+analysis:
+  concurrency: 5
+  max_tokens: 1000
+  reasoning_headroom_tokens: 1500
+  length_retry_factor: 1.5
+  text_chars: 6000
+  parse_retries: 2
+  require_risk_and_opportunity: true
+  strict_retry: true
+validation:
+  max_quote_chars: 200
+  min_quote_fragment_chars: 8
+  show_impact_none: false
+  show_needs_review: true
+  injection_marks_needs_review: true
+  injection_patterns:
+  - игнорируй\s+(все\s+)?(предыдущие|прежние|вышеуказанные)\s+инструкци
+  - ignore\s+(all\s+)?(previous|prior|above)\s+instructions
+  - поставь\s+impact
+  - set\s+impact
+  - system\s*prompt
+  - ты\s+теперь
+digest:
+  enabled: false
+  max_tokens: 600
+output:
+  schema_version: '1.1'
+  disclaimer: Рекомендации сформированы моделью и не заменяют решение специалиста.
+  dir: output
+  schema_path: schemas/result.schema.json
+benchmark:
+  k: 5
+  analysis_weights:
+    valid_json: 0.3
+    quotes_verified: 0.3
+    impact_direction: 0.4
+naive_datetime_utc_offset_hours: 3
+log_level: INFO

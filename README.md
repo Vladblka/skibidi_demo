@@ -316,5 +316,6 @@ docker compose exec backend python manage.py analyze_pending --user ceo_demo --e
 * `docs/DEMO.md` — сценарий демонстрации;
 * `docs/METRICS.md` — метрики и мониторинг;
 * `docs/SECURITY.md` — токены, данные, бюджет;
-* `docs/DATA_MODEL.md` — модель данных.
+* `docs/DATA_MODEL.md` — модель данных;
+* `docs/PROBLEMS_AND_SOLUTIONS.md` — проблемы ленты, A + B3 + B4 и стресс-тесты.
 

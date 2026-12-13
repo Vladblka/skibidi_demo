@@ -1,4 +1,5 @@
 import json
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ from apps.accounts.models import AuthToken, DemoUser
 from apps.clients.models import Company
 from apps.news.models import Event, RawItem, Source
 
+from .analysis_key import build_analysis_key
 from .models import Insight, LLMUsageLog
 from .services import save_batch_results, save_insight
 
@@ -463,3 +465,138 @@ class AnalyzerIdempotencyTests(TestCase):
         mock_batch.reset_mock()
         call_command("analyze_feed", verbosity=0)
         self.assertEqual(mock_batch.call_count, 1)
+
+
+class DeferredRetryTests(TestCase):
+    """B3: deferred со старым analysis_key пересматривается, с текущим — нет."""
+
+    ANALYZE = "apps.insights.management.commands.analyze_feed.ml_gateway.analyze_batch"
+    SELECT = "apps.insights.management.commands.analyze_feed.ml_gateway.select"
+
+    def setUp(self):
+        self.company = Company.objects.create(
+            name="ООО «Retry»", industry="manufacturing", org_type="ooo",
+            region="moscow", city="Москва", revenue_company=1_000_000,
+        )
+        self.user = DemoUser.objects.create_user(
+            username="retry_reader", password="S3cure-Pass!", role="cfo",
+            company=self.company,
+        )
+        self.source = Source.objects.create(slug="retry", name="Retry", type="manual")
+        self.raw = RawItem.objects.create(
+            source=self.source, title="Retry raw", url="https://example.com/retry",
+            content_hash="hash-retry-1", status="processed",
+        )
+
+    def _event(self, idx: int) -> Event:
+        event = Event.objects.create(
+            primary_raw_item=self.raw, title=f"Retry event {idx}",
+            summary="retry", embedding_search=[0.1] * 312,
+            embedding_dedup=[0.1] * 312,
+        )
+        event.raw_items.add(self.raw)
+        return event
+
+    def _deferred(self, event, key: str, score: float = 0.4, status: str = "deferred"):
+        return Insight.objects.create(
+            user=self.user, company=self.company, event=event,
+            status=status, relevance_score=score, analysis_key=key,
+        )
+
+    def _run(self, **extra):
+        opts = dict(
+            user=self.user.username, window=200, select=10, min_similarity=0.0,
+            min_score=5, top_k=5, active_days=0, retry_limit=5,
+            retry_min_relevance=0.35, verbosity=0,
+        )
+        opts.update(extra)
+        call_command("analyze_feed", **opts)
+
+    def _current_key(self) -> str:
+        return build_analysis_key(
+            self.user, self.company, window=200, select=10,
+            min_similarity=0.0, min_score=5, top_k=5,
+        )
+
+    @patch(ANALYZE)
+    @patch(SELECT)
+    def test_stale_deferred_goes_to_reranker(self, mock_select, mock_batch):
+        event = self._event(1)
+        self._deferred(event, "stale-key", score=0.4)
+        mock_select.return_value = []
+        mock_batch.return_value = SimpleNamespace(
+            items=[], rejected=[], llm_usage=[], trace=[], meta={"max_score": 11},
+        )
+
+        self._run()
+
+        self.assertEqual(mock_batch.call_count, 1)
+        analyzed = mock_batch.call_args[0][1]
+        self.assertEqual([e["id"] for e in analyzed], [event.id])
+
+    @patch(ANALYZE)
+    @patch(SELECT)
+    def test_current_deferred_is_not_retried(self, mock_select, mock_batch):
+        event = self._event(2)
+        self._deferred(event, self._current_key(), score=0.36)
+        mock_select.return_value = []
+
+        self._run()
+
+        self.assertEqual(mock_select.call_count, 0)
+        self.assertEqual(mock_batch.call_count, 0)
+
+    @patch(ANALYZE)
+    @patch(SELECT)
+    def test_dismissed_never_retried(self, mock_select, mock_batch):
+        event = self._event(3)
+        self._deferred(event, "stale-key", score=0.9, status="dismissed")
+        mock_select.return_value = []
+
+        self._run()
+
+        self.assertEqual(mock_select.call_count, 0)
+        self.assertEqual(mock_batch.call_count, 0)
+
+    @patch(ANALYZE)
+    @patch(SELECT)
+    def test_retry_limit_is_respected(self, mock_select, mock_batch):
+        for idx in range(5):
+            self._deferred(self._event(10 + idx), "stale-key", score=0.4)
+        mock_select.return_value = []
+        mock_batch.return_value = SimpleNamespace(
+            items=[], rejected=[], llm_usage=[], trace=[], meta={"max_score": 11},
+        )
+
+        self._run(retry_limit=2)
+
+        analyzed = mock_batch.call_args[0][1]
+        self.assertEqual(len(analyzed), 2)
+
+    def test_analysis_key_changes_with_company_profile(self):
+        first = build_analysis_key(self.user, self.company)
+        self.company.industry = "it_telecom"
+        self.company.save(update_fields=["industry"])
+        second = build_analysis_key(self.user, self.company)
+
+        self.assertNotEqual(first, second)
+
+
+class InsightHealthTests(TestCase):
+    def test_json_reports_zero_user_alert(self):
+        company = Company.objects.create(
+            name="ООО «Health»", industry="retail", org_type="ooo",
+            region="moscow", city="Москва", revenue_company=1_000_000,
+        )
+        DemoUser.objects.create_user(
+            username="health_reader", password="S3cure-Pass!", role="cfo",
+            company=company,
+        )
+        out = StringIO()
+
+        call_command("insight_health", as_json=True, stdout=out)
+        data = json.loads(out.getvalue())
+
+        self.assertEqual(data["users_total"], 1)
+        self.assertEqual(data["users_zero"], 1)
+        self.assertIn("users_zero=1", data["alerts"])

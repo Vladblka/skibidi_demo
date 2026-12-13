@@ -24,6 +24,7 @@ import os
 import random
 import re
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable, TypeVar
@@ -151,14 +152,21 @@ def _usage_dict(usage: Any) -> dict[str, float]:
         rt = det.get("reasoning_tokens") if isinstance(det, dict) else getattr(det, "reasoning_tokens", None)
         if rt is not None:
             out["reasoning_tokens"] = int(rt)
-    # OpenRouter-совместимые шлюзы возвращают фактическую стоимость запроса в usage.cost (₽);
-    # DeepSeek поле cost не отдаёт — тогда стоимость остаётся нулевой.
+    # OpenCode возвращает фактическую стоимость запроса в usage.cost (USD).
+    # Поле opencode несёт list_cost/allowance — по нему считаем стоимость Go-запросов,
+    # у которых cost=0 (использование в пределах подписки).
     cost = get("cost")
     if cost is not None:
         try:
             out["cost"] = float(cost)
         except (TypeError, ValueError):
             pass
+    oc = get("opencode")
+    if isinstance(oc, dict):
+        out["opencode"] = oc
+    elif oc is not None:
+        fields = ("billing_source", "list_cost", "allowance", "estimated")
+        out["opencode"] = {k: getattr(oc, k, None) for k in fields if getattr(oc, k, None) is not None}
     return out
 
 
@@ -170,6 +178,9 @@ class LLMClient:
         self.settings = settings or load_config()
         self._sdk = sdk
         self._sleep = sleep or asyncio.sleep
+        self.usd_rub_rate = float(os.getenv("LLM_USD_RUB_RATE", self.settings.llm.usd_rub_rate))
+        # Go просит стабильный идентификатор сессии для маршрутизации и prompt caching.
+        self.session_id = os.getenv("OPENCODE_SESSION_ID") or uuid.uuid4().hex
         # кэши возможностей по модели: True/False; нет ключа = ещё не определено
         self.json_mode_supported: dict[str, bool] = {}
         self.extra_body_supported: dict[str, bool] = {}
@@ -183,14 +194,27 @@ class LLMClient:
             from openai import AsyncOpenAI
 
             load_env(self.settings)
+            self.usd_rub_rate = float(os.getenv("LLM_USD_RUB_RATE", self.usd_rub_rate))
             key = os.getenv(self.settings.llm.api_key_env)
             if not key:
                 raise LLMError(
                     f"Не задан ключ API: переменная окружения {self.settings.llm.api_key_env} пуста. "
                     f"Создайте .env по образцу .env.example или укажите путь в {self.settings.llm.env_path_var}.",
                     kind="config")
+            headers: dict[str, str] = {}
+            if "opencode.ai" in self.settings.llm.base_url:
+                # OpenCode Go: свой User-Agent и стабильная сессия для маршрутизации/кэша.
+                headers = {
+                    "User-Agent": "alfa-insights/0.1",
+                    "x-opencode-session": self.session_id,
+                }
             # max_retries=0: ретраями управляем сами
-            self._sdk = AsyncOpenAI(api_key=key, base_url=self.settings.llm.base_url, max_retries=0)
+            self._sdk = AsyncOpenAI(
+                api_key=key,
+                base_url=self.settings.llm.base_url,
+                max_retries=0,
+                default_headers=headers,
+            )
         return self._sdk
 
     # --- публичный API ---
@@ -372,6 +396,18 @@ class LLMClient:
         reasoning = getattr(msg, "reasoning_content", None) or getattr(msg, "reasoning", None) or ""
         text = strip_reasoning(content) if "<think" in content.lower() else content.strip()
         usage = _usage_dict(getattr(resp, "usage", None))
+        # OpenCode отдаёт стоимость в USD. Для Go cost может быть 0 (в пределах подписки),
+        # поэтому для учёта расхода берём list_cost. В контракт backend кладём рубли.
+        cost_usd = usage.get("cost")
+        oc_usage = usage.get("opencode") or {}
+        if (cost_usd is None or float(cost_usd) == 0) and oc_usage.get("list_cost") is not None:
+            cost_usd = oc_usage.get("list_cost")
+        if cost_usd is not None:
+            try:
+                usage["cost_usd"] = float(cost_usd)
+                usage["cost_rub"] = round(float(cost_usd) * self.usd_rub_rate, 6)
+            except (TypeError, ValueError):
+                pass
         warnings: list[str] = []
         if self.settings.tasks[task].disable_reasoning:
             rt = usage.get("reasoning_tokens", 0) or 0
@@ -438,7 +474,7 @@ class CallTrace:
         self.tokens_in += int(r.usage.get("prompt_tokens", 0))
         self.tokens_out += int(r.usage.get("completion_tokens", 0))
         self.reasoning_tokens += int(r.usage.get("reasoning_tokens", 0))
-        self.cost_rub += float(r.usage.get("cost", 0) or 0)
+        self.cost_rub += float(r.usage.get("cost_rub", 0) or 0)
         self.latency_ms += r.latency_ms
         self.model = r.model
         self.fallback_used = self.fallback_used or r.fallback_used

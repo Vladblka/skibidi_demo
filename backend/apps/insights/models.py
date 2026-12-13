@@ -38,6 +38,12 @@ class Insight(models.Model):
         default=list, blank=True, verbose_name="Почему релевантно",
         help_text="Список строк — признаки компании, повлиявшие на оценку",
     )
+    analysis_key = models.CharField(
+        max_length=64, blank=True, default="", db_index=True,
+        verbose_name="Ключ анализа",
+        help_text="Хеш профиля, окна, порогов и версии анализа. По нему B3 "
+                  "понимает, какие deferred нужно пересмотреть после изменений.",
+    )
     feedback = models.SmallIntegerField(
         null=True, blank=True,
         choices=[(1, "Понравился"), (-1, "Не интересует")],

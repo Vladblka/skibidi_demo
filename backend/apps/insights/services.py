@@ -12,6 +12,7 @@ from apps.ml_gateway import client as ml_gateway
 from apps.ml_gateway.schemas import AnalyzeResponse
 from apps.news.models import Event, RawItem
 
+from .analysis_key import build_analysis_key
 from .models import Insight, InsightSource, LLMUsageLog, ToolCallLog
 
 logger = logging.getLogger(__name__)
@@ -27,20 +28,25 @@ def save_insight(
     company: Company,
     event: Event,
     resp: AnalyzeResponse,
+    *,
+    analysis_key: str | None = None,
 ) -> Insight:
     """
     Сохраняет результат ML в одной транзакции:
     Insight + ToolCallLog* + LLMUsageLog* + InsightSource*.
     Идемпотентно по (user, event).
     """
+    key = analysis_key or build_analysis_key(user, company)
     with transaction.atomic():
         # company обязательна: при первом создании карточки её нужно передать сразу,
         # иначе INSERT упадёт на NOT NULL constraint.
         insight, _created = Insight.objects.get_or_create(
-            user=user, event=event, defaults={"company": company},
+            user=user, event=event,
+            defaults={"company": company, "analysis_key": key},
         )
 
         insight.company = company
+        insight.analysis_key = key
         # «Не интересует» — осознанное решение пользователя, пересчёт ленты его не отменяет.
         if insight.status != "dismissed":
             insight.status = "ready"
@@ -186,11 +192,13 @@ def analyze_event_for_user(user, company: Company, event: Event,
 
 
 def save_batch_results(user, company: Company, events_by_id: dict[int, Event],
-                       resp) -> tuple[list[Insight], list[dict], int]:
+                       resp, *, analysis_key: str | None = None
+                       ) -> tuple[list[Insight], list[dict], int]:
     """Сохраняет пачку прошедших реранкер статей и прячет кандидатов ниже порога.
 
     Возвращает (сохранённые инсайты, отклонённые кандидаты, сколько карточек скрыто).
     """
+    key = analysis_key or build_analysis_key(user, company)
     saved: list[Insight] = []
     weak_hidden = 0
     for item in resp.items:
@@ -207,17 +215,27 @@ def save_batch_results(user, company: Company, events_by_id: dict[int, Event],
                 user=user, event=event,
                 defaults={"company": company, "status": "deferred",
                           "relevance_score": item.relevance.score,
-                          "relevance_reasons": item.relevance.reasons},
+                          "relevance_reasons": item.relevance.reasons,
+                          "analysis_key": key},
             )
-            if not created and insight.status == "failed":
-                insight.status = "deferred"
-                insight.save(update_fields=["status"])
+            if not created:
+                changed = []
+                if insight.status in ("failed", "deferred"):
+                    insight.status = "deferred"
+                    insight.relevance_score = item.relevance.score
+                    insight.relevance_reasons = item.relevance.reasons
+                    changed += ["status", "relevance_score", "relevance_reasons"]
+                if insight.analysis_key != key:
+                    insight.analysis_key = key
+                    changed.append("analysis_key")
+                if changed:
+                    insight.save(update_fields=changed)
             # LLM по этой статье уже заплачен, а инсайта нет: расход пишем отдельной строкой,
             # иначе бюджет недосчитает часть затрат.
             log_llm_usage(getattr(item, "llm_usage", []) or [], user=user)
             weak_hidden += 1
             continue
-        saved.append(save_insight(user, company, event, item))
+        saved.append(save_insight(user, company, event, item, analysis_key=key))
 
     # Интерпретации сохранённых карточек уже учтены в save_insight (строки привязаны к
     # инсайту). Здесь пишем только overhead батча — темы и реранк, иначе расход считается
@@ -238,32 +256,46 @@ def save_batch_results(user, company: Company, events_by_id: dict[int, Event],
     # Исключения — то, что имеет смысл пересмотреть позже:
     #   outside_top_N   — статья прошла порог, но не влезла в top-k цикла;
     #   rerank_failed / reranker_degraded — транзиентный сбой LLM, а не решение.
-    retryable_prefixes = ("outside_top_", "rerank_failed", "reranker_degraded")
     max_score = int((getattr(resp, "meta", None) or {}).get("max_score") or 11)
     hidden = weak_hidden
     for rejected in resp.rejected:
         reason = getattr(rejected, "reason", "") or ""
-        if reason.startswith(retryable_prefixes):
-            continue
         try:
             event = events_by_id.get(int(rejected.event_id))
         except (TypeError, ValueError):
             continue
         if event is None:
             continue
+        if reason.startswith("outside_top_"):
+            # Статья оценена текущим контекстом, просто не влезла в top-k.
+            # Фиксируем analysis_key, чтобы B3 не гонял её каждый цикл;
+            # при смене профиля/окна ключ изменится и она снова станет кандидатом.
+            Insight.objects.filter(user=user, event=event).update(analysis_key=key)
+            continue
+        if reason.startswith(("rerank_failed", "reranker_degraded")):
+            # Транзиентный сбой LLM — ключ не фиксируем, нужен повтор.
+            continue
         score = round(float(getattr(rejected, "rerank_score", 0) or 0) / max_score, 3)
         insight, created = Insight.objects.get_or_create(
             user=user, event=event,
-            defaults={"company": company, "status": "deferred", "relevance_score": score},
+            defaults={"company": company, "status": "deferred",
+                      "relevance_score": score, "analysis_key": key},
         )
         if created:
             hidden += 1
-        elif insight.status in ("ready", "failed"):
+        elif insight.status == "dismissed":
+            # «Не интересует» сильнее любого пересчёта.
+            continue
+        elif insight.status in ("ready", "failed", "deferred"):
+            was_visible = insight.status in ("ready", "failed")
             # ready → deferred: карточка была показана по прошлому прогону, а свежий
             # детерминированный вердикт реранкера — «не показывать».
             insight.status = "deferred"
-            insight.save(update_fields=["status"])
-            hidden += 1
+            insight.relevance_score = score
+            insight.analysis_key = key
+            insight.save(update_fields=["status", "relevance_score", "analysis_key"])
+            if was_visible:
+                hidden += 1
 
     if hidden:
         logger.info("[batch] user=%s скрыто ниже порога: %d", user.username, hidden)

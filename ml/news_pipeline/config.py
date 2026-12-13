@@ -15,16 +15,23 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CONFIG_PATH = ROOT / "config.yaml"
 
-ALLOWED_MODELS: tuple[str, ...] = ("deepseek-flash",)
+# Прод-провайдер — DeepSeek. Вторая модель оставлена для локальной проверки через
+# OpenCode Go (переключается переменными LLM_BASE_URL / LLM_MODEL / LLM_API_KEY_ENV).
+ALLOWED_MODELS: tuple[str, ...] = ("deepseek-flash", "deepseek-v4.1-flash")
 # Модели, которые разрешены, но не должны назначаться задачам и рекомендоваться бенчмарком.
 NOT_RECOMMENDED_MODELS: tuple[str, ...] = ()
 TASKS: tuple[str, ...] = ("reranker", "topics", "analysis", "digest", "ask")
 
-# Параметры DeepSeek: thinking включается только для задач, где рассуждения разрешены
+# Параметры рассуждений: thinking включается только для задач, где рассуждения разрешены
 # (disable_reasoning: false), и явно выключается для остальных.
 # Если провайдер параметр отвергнет, клиент запомнит это и повторит запрос без него.
 DEFAULT_MODEL_PARAMS: dict[str, dict[str, Any]] = {
     "deepseek-flash": {
+        "reasoning_effort": "high",
+        "extra_body": {"thinking": {"type": "enabled"}},
+        "no_reasoning_extra_body": {"thinking": {"type": "disabled"}},
+    },
+    "deepseek-v4.1-flash": {
         "reasoning_effort": "high",
         "extra_body": {"thinking": {"type": "enabled"}},
         "no_reasoning_extra_body": {"thinking": {"type": "disabled"}},
@@ -37,6 +44,8 @@ class _Base(BaseModel):
 
 
 class LLMSettings(_Base):
+    # Прод-провайдер — DeepSeek. Для локальной проверки можно переопределить
+    # LLM_BASE_URL / LLM_API_KEY_ENV / LLM_MODEL (см. load_config).
     base_url: str = "https://api.deepseek.com"
     api_key_env: str = "DEEPSEEK_API_KEY"
     env_path_var: str = "ENV_PATH"
@@ -46,6 +55,8 @@ class LLMSettings(_Base):
     backoff_max_s: float = Field(20.0, ge=0)
     jitter_s: float = Field(0.25, ge=0)
     probe_json_mode: bool = True
+    # OpenCode отдаёт usage.cost в долларах; в контракте backend стоимость хранится в рублях.
+    usd_rub_rate: float = Field(80.0, gt=0)
 
 
 class ModelSettings(_Base):
@@ -231,12 +242,69 @@ class Settings(_Base):
         return ms.reasoning_effort if ms else None
 
 
+def _load_env_file() -> None:
+    """Подхватывает .env для локального запуска; в Docker переменные уже в окружении."""
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    candidates = (
+        Path(os.getenv("ENV_PATH") or ".env"),
+        ROOT / ".env",
+        ROOT.parent / ".env",
+        ROOT.parent.parent / ".env",
+    )
+    for path in candidates:
+        if path.is_file():
+            load_dotenv(path, override=False)
+            return
+
+
+def _apply_env_overrides(data: dict[str, Any]) -> None:
+    """Необязательный локальный override провайдера без правки прод-конфига.
+
+    Пример для OpenCode Go (значения задаются только в локальном .env):
+        LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1
+        LLM_API_KEY_ENV=OPENCODE_API_KEY
+        LLM_MODEL=deepseek-v4.1-flash
+    """
+    base = os.getenv("LLM_BASE_URL")
+    key_env = os.getenv("LLM_API_KEY_ENV")
+    model = os.getenv("LLM_MODEL")
+    if base or key_env:
+        llm = data.setdefault("llm", {})
+        if not isinstance(llm, dict):
+            llm = {}
+            data["llm"] = llm
+        if base:
+            llm["base_url"] = base
+        if key_env:
+            llm["api_key_env"] = key_env
+    if model:
+        allowed = list(data.get("allowed_models") or ALLOWED_MODELS)
+        if model not in allowed:
+            allowed.append(model)
+        data["allowed_models"] = allowed
+        tasks = data.setdefault("tasks", {})
+        if not isinstance(tasks, dict):
+            tasks = {}
+            data["tasks"] = tasks
+        for task in TASKS:
+            task_cfg = tasks.get(task)
+            if not isinstance(task_cfg, dict):
+                task_cfg = {}
+            task_cfg["primary"] = model
+            tasks[task] = task_cfg
+
+
 def load_config(path: str | os.PathLike | None = None) -> Settings:
     """Читает YAML (CONFIG_PATH или config.yaml рядом с модулем). Нет файла -> значения по умолчанию."""
+    _load_env_file()
     p = Path(path or os.getenv("CONFIG_PATH") or DEFAULT_CONFIG_PATH)
     data: dict[str, Any] = {}
     if p.exists():
         data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
     elif path or os.getenv("CONFIG_PATH"):
         raise FileNotFoundError(f"Файл конфигурации не найден: {p}")
+    _apply_env_overrides(data)
     return Settings.model_validate(data)

@@ -2,6 +2,8 @@
 # Путь к другому файлу можно задать переменной окружения CONFIG_PATH.
 
 llm:
+  # Прод-провайдер — DeepSeek. Для локальной проверки через OpenCode Go задайте
+  # LLM_BASE_URL / LLM_API_KEY_ENV / LLM_MODEL в .env (см. load_config).
   base_url: https://api.deepseek.com
   api_key_env: DEEPSEEK_API_KEY   # имя переменной окружения с ключом (сам ключ здесь не хранится)
   env_path_var: ENV_PATH          # переменная окружения с путём к .env
@@ -11,16 +13,22 @@ llm:
   backoff_max_s: 20.0
   jitter_s: 0.25
   probe_json_mode: true           # один раз определить поддержку response_format=json_object
+  usd_rub_rate: 80.0              # OpenCode отдаёт cost в USD; в БД храним рубли
 
-# Модели. Провайдер DeepSeek отдаёт одну модель — deepseek-flash.
+# Модели: прод-модель DeepSeek + опциональная модель для локального OpenCode Go.
 allowed_models:
   - deepseek-flash
+  - deepseek-v4.1-flash
 
 # Параметры рассуждений DeepSeek. thinking включается только для задач с disable_reasoning: false
 # (сейчас это analysis), для остальных задач явно выключается.
 # Если провайдер параметр отвергнет (400/422), клиент один раз запомнит это и повторит без него.
 models:
   deepseek-flash:
+    reasoning_effort: high
+    extra_body: {thinking: {type: enabled}}
+    no_reasoning_extra_body: {thinking: {type: disabled}}
+  deepseek-v4.1-flash:
     reasoning_effort: high
     extra_body: {thinking: {type: enabled}}
     no_reasoning_extra_body: {thinking: {type: disabled}}

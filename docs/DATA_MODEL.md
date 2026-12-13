@@ -71,8 +71,9 @@ M2M `companies` оставлен ради совместимости, но во�
 
 Персональная карточка: `user_id`, `company_id`, `event_id`, `status`
 (`pending/ready/failed/deferred/dismissed`), `relevance_score` (0..1), `relevance_reasons[]`,
-`event_data`, `bank_view`, `ai_interpretation`, `feedback` (`1` — понравился,
-`-1` — «не интересует», `null` — без оценки). Уникально по `(user, event)`.
+`analysis_key` (хеш профиля/окна/порогов для B3-retry), `event_data`, `bank_view`,
+`ai_interpretation`, `feedback` (`1` — понравился, `-1` — «не интересует»,
+`null` — без оценки). Уникально по `(user, event)`.
 `deferred` — статья была, но текущий отбор её не подтвердил (не показывается).
 `dismissed` — пользователь нажал «Не интересует»: карточка убрана из ленты и не
 возвращается пересчётом.
@@ -131,6 +132,8 @@ M2M `companies` оставлен ради совместимости, но во�
 Порядок операций внутри миграции поправлен вручную: Django 5.2 ставит
 `AlterUniqueTogether` после `RemoveField` и миграция падала на свежей БД.
 `events.embedding_*` добавлены в `news/migrations/0002_event_embeddings.py`.
+`insights.analysis_key` (B3-retry) добавлен в
+`insights/migrations/0004_insight_analysis_key.py`.
 
 Обновление стенда — только через пересоздание томов:
 `docker compose down -v && docker compose up -d --build`.

@@ -228,6 +228,12 @@ services:
 
       ANALYZER_ACTIVE_DAYS: ${ANALYZER_ACTIVE_DAYS:-7}
 
+      ANALYZER_RETRY_LIMIT: ${ANALYZER_RETRY_LIMIT:-10}
+
+      ANALYZER_RETRY_MIN_RELEVANCE: ${ANALYZER_RETRY_MIN_RELEVANCE:-0.35}
+
+      ANALYSIS_VERSION: ${ANALYSIS_VERSION:-1}
+
       LLM_PRICE_PROMPT_RUB_PER_1K: ${LLM_PRICE_PROMPT_RUB_PER_1K:-0.02}
 
       LLM_PRICE_COMPLETION_RUB_PER_1K: ${LLM_PRICE_COMPLETION_RUB_PER_1K:-0.08}
@@ -250,7 +256,7 @@ services:
 
       - ./backend:/app
 
-    command: python manage.py analyze_feed --loop --interval ${ANALYZER_INTERVAL:-300} --window ${ANALYZER_WINDOW:-200} --select ${ANALYZER_SELECT:-20} --min-similarity ${SELECT_MIN_SIMILARITY:-0.0} --min-score ${ANALYZER_MIN_SCORE:-5} --top-k ${ANALYZER_TOP_K:-5}
+    command: python manage.py analyze_feed --loop --interval ${ANALYZER_INTERVAL:-300} --window ${ANALYZER_WINDOW:-1000} --select ${ANALYZER_SELECT:-50} --min-similarity ${SELECT_MIN_SIMILARITY:-0.0} --min-score ${ANALYZER_MIN_SCORE:-5} --top-k ${ANALYZER_TOP_K:-5} --retry-limit ${ANALYZER_RETRY_LIMIT:-10} --retry-min-relevance ${ANALYZER_RETRY_MIN_RELEVANCE:-0.35}
 
     restart: unless-stopped
 
